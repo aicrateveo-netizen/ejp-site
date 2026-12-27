@@ -32,8 +32,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .product{background:#11110d;border:1px solid #5d4d1c;border-radius:12px;padding:16px}
 .preview{font-size:44px;margin:8px}
 .price{color:var(--gold);margin:10px}
-#board{width:min(88vw,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);margin:16px auto;border:4px solid #a8892a;border-radius:5px;overflow:hidden;direction:ltr}
-.square{display:grid;place-items:center;position:relative;font-size:clamp(23px,6.5vw,47px);cursor:pointer;user-select:none;line-height:1}
+#board{width:min(88vw,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));margin:16px auto;border:4px solid #a8892a;border-radius:5px;overflow:hidden;direction:ltr}
+.square{display:grid;place-items:center;position:relative;width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;font-size:clamp(23px,6.5vw,47px);cursor:pointer;user-select:none;line-height:1;font-weight:normal}
 .light{background:#e8d9b5;color:#17130d}
 .dark{background:#806b48;color:#fff}
 .square.selected{outline:4px solid #e6c52e;outline-offset:-4px}
@@ -48,13 +48,13 @@ footer{padding:24px;color:#777;font-size:11px}
 <header><div class="logo">CAZINO EJP</div><div class="sub">THE GAME BEGINS HERE</div></header>
 <main class="wrap">
 <section id="home" class="page active">
- <div class="balance">⭐ امتیاز مجازی شما: <strong id="points">۲٬۰۰۰٬۰۰۰</strong></div>
+ <div class="balance">🪙 موجودی شما: <strong id="points">۱۰۰٬۰۰۰</strong> <b>EJ Coin (EJ)</b></div>
  <h2>GAME CENTER</h2>
  <div class="menu">
   <div class="item" onclick="showPage('chess')"><div class="icon">♟️</div><h3>شطرنج با ربات</h3><small>بازی فکری و بدون شرط‌بندی</small></div>
   <div class="item" onclick="showPage('shop')"><div class="icon">👑</div><h3>فروشگاه شطرنج</h3><small>خرید مجموعه‌های ظاهری با امتیاز مجازی</small></div>
  </div>
- <div class="box"><h2>به باشگاه شطرنج EJP خوش آمدی</h2><p class="muted">با ربات بازی کن، حرکت‌های قانونی را تمرین کن و ظاهر مهره‌ها و صفحه را شخصی‌سازی کن.</p></div>
+ <div class="box"><h2>به باشگاه شطرنج EJP خوش آمدی</h2><p class="muted">با ربات بازی کن، حرکت‌های قانونی را تمرین کن و ظاهر مهره‌ها و صفحه را شخصی‌سازی کن. هر طرف با ۱۶ مهره در چیدمان استاندارد ۸×۸ شروع می‌کند.</p></div>
  <footer>CAZINO EJP · بخش سرگرمی و امتیازهای غیرنقدی</footer>
 </section>
 
@@ -68,7 +68,7 @@ footer{padding:24px;color:#777;font-size:11px}
 
 <section id="chess" class="page">
  <h2>♟️ شطرنج با EJP BOT</h2>
- <div class="row"><span class="muted">شما: سفید</span><span class="muted">ربات: سیاه</span></div>
+ <div class="row"><span class="muted">شما: سفید (۱۶ مهره)</span><span class="muted">ربات: سیاه (۱۶ مهره)</span></div>
  <div class="row">
   <label for="difficulty" class="muted">سطح ربات:</label>
   <select id="difficulty" style="padding:9px;border-radius:8px;background:#171710;color:white;border:1px solid #9c8224">
@@ -82,11 +82,23 @@ footer{padding:24px;color:#777;font-size:11px}
  <p class="muted">بازی با قوانین شطرنج انجام می‌شود. ربات در این نسخه حرکت قانونی انتخاب می‌کند؛ سطح سختی، قدرت تحلیل حرفه‌ای را تضمین نمی‌کند.</p>
 </section>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"
+ onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js';"></script>
 <script>
-const DEFAULT_POINTS=2000000;
+const DEFAULT_POINTS=100000;
+const WALLET_VERSION='2';
 let points=Number(localStorage.getItem('ejpPoints'));
-if(!Number.isFinite(points)||points<0){points=DEFAULT_POINTS;localStorage.setItem('ejpPoints',String(points));}
+const walletVersion=localStorage.getItem('ejpWalletVersion');
+// One-time migration: give 100,000 EJ to new users and users whose old wallet was zero.
+// Preserve any positive balance already earned in the previous version.
+if(walletVersion!==WALLET_VERSION){
+  if(!Number.isFinite(points)||points<=0) points=DEFAULT_POINTS;
+  localStorage.setItem('ejpPoints',String(points));
+  localStorage.setItem('ejpWalletVersion',WALLET_VERSION);
+}else if(!Number.isFinite(points)||points<0){
+  points=DEFAULT_POINTS;
+  localStorage.setItem('ejpPoints',String(points));
+}
 const sets=[
  {id:'classic',name:'کلاسیک',icon:'♟️',price:0,desc:'مجموعه استاندارد',owned:true},
  {id:'royal',name:'سلطنتی',icon:'♛',price:120000,desc:'ظاهر سلطنتی مهره‌ها'},
@@ -105,7 +117,7 @@ function renderShop(){
  sets.forEach(s=>{
   const has=owned.includes(s.id),active=activeSet===s.id;
   const card=document.createElement('div');card.className='product';
-  card.innerHTML='<div class="preview">'+s.icon+'</div><h3>'+s.name+'</h3><p class="muted">'+s.desc+'</p><div class="price">'+(s.price?fmt(s.price)+' امتیاز':'رایگان')+'</div>';
+  card.innerHTML='<div class="preview">'+s.icon+'</div><h3>'+s.name+'</h3><p class="muted">'+s.desc+'</p><div class="price">'+(s.price?fmt(s.price)+' EJ':'رایگان')+'</div>';
   const b=document.createElement('button');b.textContent=active?'انتخاب شده':has?'انتخاب مجموعه':'خرید با امتیاز';
   b.disabled=active;b.addEventListener('click',()=>{if(has){activeSet=s.id;localStorage.setItem('ejpActiveSet',activeSet);renderShop();return;}if(points<s.price){document.getElementById('shopStatus').textContent='امتیاز مجازی کافی نیست.';return;}points-=s.price;owned.push(s.id);activeSet=s.id;localStorage.setItem('ejpOwnedSets',JSON.stringify(owned));localStorage.setItem('ejpActiveSet',activeSet);savePoints();document.getElementById('shopStatus').textContent='مجموعه با موفقیت خریداری و انتخاب شد.';renderShop();});
   card.appendChild(b);root.appendChild(card);
@@ -170,7 +182,16 @@ function undoMove(){
  game.load(history.pop());if(history.length&&game.turn()==='b')game.load(history.pop());
  selected=null;legalTargets=[];lastMove=null;drawBoard();setStatus('حرکت قبلی برگشت داده شد.');
 }
-if(typeof Chess!=='undefined')newGame();else window.addEventListener('load',()=>{if(typeof Chess!=='undefined')newGame();});
+let chessWait=0;
+const chessTimer=setInterval(()=>{
+  if(typeof Chess!=='undefined'){
+    clearInterval(chessTimer);
+    newGame();
+  }else if(++chessWait>100){
+    clearInterval(chessTimer);
+    setStatus('موتور شطرنج بارگذاری نشد؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.');
+  }
+},100);
 </script>
 </body>
 </html>
