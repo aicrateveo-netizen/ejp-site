@@ -134,6 +134,7 @@ function renderShop(){
 }
 let game=null,selected=null,legalTargets=[],lastMove=null,history=[];
 let gameMode='bot';
+let gameRewarded=false;
 let audioContext=null;
 function playMoveSound(kind='move'){
  if(!document.getElementById('soundEnabled')?.checked)return;
@@ -157,7 +158,7 @@ function changeGameMode(){
 }
 const glyph={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
 function pieceSymbol(piece){if(!piece)return '';let symbol=glyph[piece.color+piece.type];if(activeSet==='royal'&&piece.type==='k')symbol=piece.color==='w'?'♛':'♚';if(activeSet==='crystal')symbol=piece.color==='w'?'✧'+glyph[piece.color+piece.type]:'✦'+glyph[piece.color+piece.type];return symbol}
-function newGame(){if(typeof Chess==='undefined'){document.getElementById('chessStatus').textContent='بارگذاری موتور شطرنج انجام نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';return;}game=new Chess();selected=null;legalTargets=[];lastMove=null;history=[];drawBoard();setStatus(gameMode==='local'?'نوبت بازیکن سفید است.':'نوبت شماست؛ یک مهره سفید انتخاب کن.')}
+function newGame(){if(typeof Chess==='undefined'){document.getElementById('chessStatus').textContent='بارگذاری موتور شطرنج انجام نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';return;}game=new Chess();selected=null;legalTargets=[];lastMove=null;history=[];gameRewarded=false;drawBoard();setStatus(gameMode==='local'?'نوبت بازیکن سفید است.':'نوبت شماست؛ یک مهره سفید انتخاب کن.')}
 function setStatus(t){document.getElementById('chessStatus').textContent=t}
 function drawBoard(){
  const board=document.getElementById('board');if(!game){if(typeof Chess==='undefined'){setStatus('موتور شطرنج در حال بارگذاری است…');return;}newGame();return;}
@@ -210,7 +211,16 @@ function botMove(){
 }
 function finishGame(){
  drawBoard();
- if(game.in_checkmate())setStatus(gameMode==='local'?(game.turn()==='w'?'کیش‌ومات! بازیکن سیاه برنده شد.':'کیش‌ومات! بازیکن سفید برنده شد.'):(game.turn()==='w'?'کیش‌ومات شدی؛ ربات برنده شد.':'کیش‌ومات! تو برنده شدی.'));
+ if(game.in_checkmate()){
+  const userWon=gameMode==='bot'&&game.turn()==='b';
+  if(gameMode==='local')setStatus(game.turn()==='w'?'کیش‌ومات! بازیکن سیاه برنده شد.':'کیش‌ومات! بازیکن سفید برنده شد.');
+  else if(userWon){
+   let reward=0;const level=document.getElementById('difficulty').value;
+   if(level==='easy')reward=1000;else if(level==='normal')reward=7000;else if(level==='hard')reward=35000;
+   if(!gameRewarded){points+=reward;savePoints();gameRewarded=true;setStatus('🏆 آفرین! تو برنده شدی و '+fmt(reward)+' EJ Coin دریافت کردی.');}
+   else setStatus('🏆 تو برنده شدی! پاداش این بازی قبلاً ثبت شده است.');
+  }else setStatus('کیش‌ومات شدی؛ ربات برنده شد.');
+ }
  else if(game.in_draw())setStatus('بازی مساوی شد.');
  else setStatus('بازی تمام شد.');
 }
