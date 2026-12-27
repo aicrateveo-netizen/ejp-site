@@ -40,6 +40,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .square.target:after{content:"";width:22%;height:22%;border-radius:50%;background:#2c8a55;position:absolute;opacity:.85}
 .square.last{box-shadow:inset 0 0 0 4px #d4ae36}
 .status{min-height:28px;color:#f2d86c;margin:12px}
+.game-options{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:12px auto}
+.game-options label{color:var(--muted);font-size:14px}
+.game-options select{padding:9px;border-radius:8px;background:#171710;color:white;border:1px solid #9c8224}
 footer{padding:24px;color:#777;font-size:11px}
 @media(max-width:480px){.logo{font-size:28px}.menu{gap:9px}.item{padding:16px 8px}.wrap{padding:12px}}
 </style>
@@ -55,7 +58,7 @@ footer{padding:24px;color:#777;font-size:11px}
   <div class="item" onclick="showPage('shop')"><div class="icon">👑</div><h3>فروشگاه شطرنج</h3><small>خرید مجموعه‌های ظاهری با امتیاز مجازی</small></div>
  </div>
  <div class="box"><h2>به باشگاه شطرنج EJP خوش آمدی</h2><p class="muted">با ربات بازی کن، حرکت‌های قانونی را تمرین کن و ظاهر مهره‌ها و صفحه را شخصی‌سازی کن. هر طرف با ۱۶ مهره در چیدمان استاندارد ۸×۸ شروع می‌کند.</p></div>
- <footer>CAZINO EJP · بخش سرگرمی و امتیازهای غیرنقدی</footer>
+ <footer>CAZINO EJP · بخش سرگرمی و امتیازهای غیرنقدی<br>سازنده : ابوالفضل رستمی</footer>
 </section>
 
 <section id="shop" class="page">
@@ -67,13 +70,19 @@ footer{padding:24px;color:#777;font-size:11px}
 </section>
 
 <section id="chess" class="page">
- <h2>♟️ شطرنج با EJP BOT</h2>
+ <h2 id="chessTitle">♟️ شطرنج با EJP BOT</h2>
  <div class="row"><span class="muted">شما: سفید (۱۶ مهره)</span><span class="muted">ربات: سیاه (۱۶ مهره)</span></div>
- <div class="row">
-  <label for="difficulty" class="muted">سطح ربات:</label>
+ <div class="game-options">
+  <label for="gameMode">حالت بازی:</label>
+  <select id="gameMode" onchange="changeGameMode()">
+   <option value="bot">بازی با ربات</option>
+   <option value="local">دو نفره آفلاین (یک گوشی)</option>
+  </select>
+  <label for="difficulty" class="muted" id="difficultyLabel">سطح ربات:</label>
   <select id="difficulty" style="padding:9px;border-radius:8px;background:#171710;color:white;border:1px solid #9c8224">
    <option value="easy">آسان</option><option value="normal">متوسط</option><option value="hard">سخت</option>
   </select>
+  <label style="display:flex;align-items:center;gap:6px"><input id="soundEnabled" type="checkbox" checked> صدای حرکت‌ها 🔊</label>
  </div>
  <div id="board" aria-label="صفحه شطرنج"></div>
  <div class="status" id="chessStatus" aria-live="polite">نوبت شماست؛ یک مهره سفید انتخاب کن.</div>
@@ -124,9 +133,31 @@ function renderShop(){
  });
 }
 let game=null,selected=null,legalTargets=[],lastMove=null,history=[];
+let gameMode='bot';
+let audioContext=null;
+function playMoveSound(kind='move'){
+ if(!document.getElementById('soundEnabled')?.checked)return;
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  audioContext=audioContext||new AudioCtx();if(audioContext.state==='suspended')audioContext.resume();
+  const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+  const now=audioContext.currentTime;
+  osc.type='sine';osc.frequency.setValueAtTime(kind==='capture'?260:kind==='check'?620:420,now);
+  osc.frequency.exponentialRampToValueAtTime(kind==='capture'?130:kind==='check'?880:300,now+0.09);
+  gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.12,now+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,now+0.14);
+  osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+0.15);
+ }catch(e){}
+}
+function changeGameMode(){
+ gameMode=document.getElementById('gameMode').value;
+ document.getElementById('difficulty').disabled=gameMode==='local';
+ document.getElementById('difficultyLabel').style.opacity=gameMode==='local'?'0.4':'1';
+ document.getElementById('chessTitle').textContent=gameMode==='local'?'♟️ شطرنج دو نفره آفلاین':'♟️ شطرنج با EJP BOT';
+ newGame();
+}
 const glyph={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
 function pieceSymbol(piece){if(!piece)return '';let symbol=glyph[piece.color+piece.type];if(activeSet==='royal'&&piece.type==='k')symbol=piece.color==='w'?'♛':'♚';if(activeSet==='crystal')symbol=piece.color==='w'?'✧'+glyph[piece.color+piece.type]:'✦'+glyph[piece.color+piece.type];return symbol}
-function newGame(){if(typeof Chess==='undefined'){document.getElementById('chessStatus').textContent='بارگذاری موتور شطرنج انجام نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';return;}game=new Chess();selected=null;legalTargets=[];lastMove=null;history=[];drawBoard();setStatus('نوبت شماست؛ یک مهره سفید انتخاب کن.')}
+function newGame(){if(typeof Chess==='undefined'){document.getElementById('chessStatus').textContent='بارگذاری موتور شطرنج انجام نشد. اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.';return;}game=new Chess();selected=null;legalTargets=[];lastMove=null;history=[];drawBoard();setStatus(gameMode==='local'?'نوبت بازیکن سفید است.':'نوبت شماست؛ یک مهره سفید انتخاب کن.')}
 function setStatus(t){document.getElementById('chessStatus').textContent=t}
 function drawBoard(){
  const board=document.getElementById('board');if(!game){if(typeof Chess==='undefined'){setStatus('موتور شطرنج در حال بارگذاری است…');return;}newGame();return;}
@@ -143,16 +174,22 @@ function drawBoard(){
 }
 function tapSquare(sq){
  if(!game||game.game_over())return;
- if(game.turn()!=='w')return;
+ const turn=game.turn();
+ if(gameMode==='bot'&&turn!=='w')return;
  const p=game.get(sq);
  if(selected&&legalTargets.includes(sq)){
-  history.push(game.fen());const move=game.move({from:selected,to:sq,promotion:'q'});selected=null;legalTargets=[];lastMove=move;drawBoard();
+  history.push(game.fen());const move=game.move({from:selected,to:sq,promotion:'q'});selected=null;legalTargets=[];lastMove=move;
   if(!move){setStatus('این حرکت مجاز نیست.');return;}
+  playMoveSound(move.captured?'capture':game.in_check()?'check':'move');
+  drawBoard();
   if(game.game_over()){finishGame();return;}
-  setStatus('نوبت EJP BOT است…');setTimeout(botMove,350);return;
+  if(gameMode==='bot'&&game.turn()==='b'){setStatus('نوبت EJP BOT است…');setTimeout(botMove,350);}
+  else setStatus(game.turn()==='w'?'نوبت بازیکن سفید است.':'نوبت بازیکن سیاه است.');
+  return;
  }
- if(p&&p.color==='w'){
-  selected=sq;legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);drawBoard();setStatus('مقصد حرکت را انتخاب کن.');
+ if(p&&p.color===turn){
+  selected=sq;legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);drawBoard();
+  setStatus(gameMode==='bot'?'مقصد حرکت را انتخاب کن.':(turn==='w'?'بازیکن سفید: مقصد را انتخاب کن.':'بازیکن سیاه: مقصد را انتخاب کن.'));
  }else{selected=null;legalTargets=[];drawBoard();}
 }
 function botMove(){
@@ -167,20 +204,20 @@ function botMove(){
   const pool=level==='hard'?(checks.length?checks:(captures.length?captures:moves)):(captures.length?captures:moves);
   move=pool[Math.floor(Math.random()*pool.length)];
  }
- history.push(game.fen());lastMove=game.move({from:move.from,to:move.to,promotion:'q'});drawBoard();
+ history.push(game.fen());lastMove=game.move({from:move.from,to:move.to,promotion:'q'});playMoveSound(lastMove.captured?'capture':game.in_check()?'check':'move');drawBoard();
  if(game.game_over()){finishGame();return;}
  setStatus('نوبت شماست.');
 }
 function finishGame(){
  drawBoard();
- if(game.in_checkmate())setStatus(game.turn()==='w'?'کیش‌ومات شدی؛ ربات برنده شد.':'کیش‌ومات! تو برنده شدی.');
+ if(game.in_checkmate())setStatus(gameMode==='local'?(game.turn()==='w'?'کیش‌ومات! بازیکن سیاه برنده شد.':'کیش‌ومات! بازیکن سفید برنده شد.'):(game.turn()==='w'?'کیش‌ومات شدی؛ ربات برنده شد.':'کیش‌ومات! تو برنده شدی.'));
  else if(game.in_draw())setStatus('بازی مساوی شد.');
  else setStatus('بازی تمام شد.');
 }
 function undoMove(){
  if(!game||history.length===0)return;
- game.load(history.pop());if(history.length&&game.turn()==='b')game.load(history.pop());
- selected=null;legalTargets=[];lastMove=null;drawBoard();setStatus('حرکت قبلی برگشت داده شد.');
+ game.load(history.pop());if(gameMode==='bot'&&history.length&&game.turn()==='b')game.load(history.pop());
+ selected=null;legalTargets=[];lastMove=null;drawBoard();setStatus(gameMode==='local'?(game.turn()==='w'?'نوبت بازیکن سفید است.':'نوبت بازیکن سیاه است.'):'حرکت قبلی برگشت داده شد.');
 }
 let chessWait=0;
 const chessTimer=setInterval(()=>{
