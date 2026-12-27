@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAZINO EJP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b09;color:white;font-family:Tahoma;text-align:center}
+header{padding:35px 10px;background:linear-gradient(140deg,#282313,#090909);border-bottom:2px solid #d5b52a}
+.logo{font:bold 36px Georgia;color:#e5c32e;letter-spacing:3px}
+.sub{color:#999;font-size:11px;letter-spacing:3px;margin-top:10px}
+.balance{margin:22px auto;background:#1b1a13;border:1px solid #b99b2b;border-radius:12px;padding:17px;width:85%;color:#e8c52e}
+h2{color:#e5c32e;font-size:20px;margin-top:35px}
+.cards{display:flex;justify-content:center;gap:12px;margin:35px 0}
+.playcard{width:85px;height:120px;background:#eee;color:#171717;border-radius:9px;font-size:42px;display:grid;place-items:center;box-shadow:0 5px 15px #000}
+.playcard:nth-child(2){color:#bd2525}
+.menu{padding:15px;display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.item{background:linear-gradient(145deg,#29271c,#151510);border:1px solid #9c8224;border-radius:14px;padding:23px 5px;cursor:pointer}
+.item .icon{font-size:38px}
+.item h3{color:#e5c32e;font-size:15px}
+button{border:0;background:#d9b82c;color:#111;padding:13px 22px;border-radius:8px;font-weight:bold;font-size:15px;margin:8px;cursor:pointer}
+button:active{transform:scale(.95)}
+.page{display:none;padding:20px}
+.active{display:block}
+.box{background:#1b1b16;border:1px solid #a88d2b;border-radius:15px;padding:22px;margin:20px auto;max-width:400px}
+.big{font-size:65px;margin:20px}
+.choice{font-size:35px}
+input{width:100%;padding:13px;border-radius:8px;border:1px solid #c3a32b;background:#10100d;color:white;text-align:center;font-size:18px}
+.result{color:#e6c52e;min-height:40px;margin:18px}
+footer{padding:30px;color:#777;font-size:11px}
+small{color:#777}
+</style>
+</head>
+<body><header>
+<div class="logo">CAZINO EJP</div>
+<div class="sub">THE GAME BEGINS HERE</div>
+</header><div id="home" class="page active">
+<div class="balance">
+💰 موجودی مجازی: <b id="money">49.99</b> $
+</div><div class="cards">
+<div class="playcard">♠</div>
+<div class="playcard">♛</div>
+<div class="playcard">♟</div>
+</div><h2>GAME CENTER</h2>
+<div class="menu">
+<div class="item"><div class="icon">♟</div><h3>شطرنج</h3><small>به‌زودی</small></div>
+<div class="item"><div class="icon">🃏</div><h3>بازی کارتی</h3><small>به‌زودی</small></div>
+</div><h2>بازی‌های رقابتی</h2>
+<div class="item" onclick="show('games')" style="margin:15px">
+<div class="icon">⚔️</div>
+<h3>ورود به مسابقات</h3>
+</div><footer>
+رئیس مجموعه EJP Cazino : ابوالفضل رستمی
+</footer>
+</div><div id="games" class="page">
+<h2>انتخاب بازی</h2>
+<div class="menu">
+<div class="item" onclick="start('rps')">
+<div class="icon">✊</div><h3>سنگ کاغذ قیچی</h3>
+</div>
+<div class="item" onclick="start('dice')">
+<div class="icon">🎲</div><h3>تاس اندازی</h3>
+</div>
+</div>
+<button onclick="show('home')">بازگشت</button>
+</div><div id="rps" class="page">
+<h2>✊ سنگ کاغذ قیچی</h2>
+<div class="box">
+<div class="big">🤖</div>
+<p>رقیب شما: EJP BOT</p>
+<p>انتخاب خودت را انجام بده:</p>
+<button onclick="rps('سنگ')">✊ سنگ</button>
+<button onclick="rps('کاغذ')">📄 کاغذ</button>
+<button onclick="rps('قیچی')">✂️ قیچی</button>
+<div class="result" id="rpsResult"></div>
+</div>
+<button onclick="show('games')">بازگشت</button>
+</div><div id="dice" class="page">
+<h2>🎲 مسابقه تاس</h2>
+<div class="box">
+<p>انتخاب کن کدام بازه را می‌خواهی حدس بزنی:</p>
+<input id="low" type="number" min="1" max="6" value="1" placeholder="از عدد">
+<p>تا</p>
+<input id="high" type="number" min="1" max="6" value="3" placeholder="تا عدد">
+<button onclick="roll()">انداختن تاس</button>
+<div class="big" id="diceIcon">🎲</div>
+<div class="result" id="diceResult"></div>
+</div>
+<button onclick="show('games')">بازگشت</button>
+</div><script>
+let money=Number(localStorage.getItem('ejpMoney'));
+if(!Number.isFinite(money)||money<0)money=49.99;
+
+function update(){
+document.getElementById('money').innerText=money.toFixed(2);
+localStorage.setItem('ejpMoney',money);
+}
+update();
+
+function show(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+window.scrollTo(0,0);
+}
+
+function start(id){
+show(id);
+}
+
+function rps(user){
+let options=['سنگ','کاغذ','قیچی'];
+let bot=options[Math.floor(Math.random()*3)];
+let result='مساوی! 🤝';
+
+if(user===bot){}
+else if(
+(user==='سنگ'&&bot==='قیچی')||
+(user==='کاغذ'&&bot==='سنگ')||
+(user==='قیچی'&&bot==='کاغذ')
+){
+result='تو برنده شدی! 🏆';
+money+=1;
+}else{
+result='ربات برنده شد! 🤖';
+}
+update();
+document.getElementById('rpsResult').innerText=
+'انتخاب تو: '+user+' | انتخاب ربات: '+bot+' | '+result;
+}
+
+function roll(){
+let low=Number(document.getElementById('low').value);
+let high=Number(document.getElementById('high').value);
+
+if(!Number.isInteger(low)||!Number.isInteger(high)||low<1||high>6||low>high){
+document.getElementById('diceResult').innerText='بازه معتبر بین ۱ تا ۶ انتخاب کن.';
+return;
+}
+
+let n=Math.floor(Math.random()*6)+1;
+document.getElementById('diceIcon').innerText=['⚀','⚁','⚂','⚃','⚄','⚅'][n-1];
+
+if(n>=low&&n<=high){
+document.getElementById('diceResult').innerText='آفرین! تو برنده شدی 🏆';
+money+=1;
+}else{
+document.getElementById('diceResult').innerText='این بار EJP BOT برنده شد 🤖';
+}
+update();
+}
+</script></body>
+</html>
